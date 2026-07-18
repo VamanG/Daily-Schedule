@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#14171c">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Discipline Ladder</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Barlow+Condensed:wght@600;700&display=swap');
+
+  :root{
+    --bg:#14171c;
+    --panel:#1b1f26;
+    --panel-2:#20242c;
+    --line:#2c313a;
+    --text:#e8e6e1;
+    --muted:#8b93a1;
+    --gold:#c9a227;
+    --teal:#4a9b8e;
+    --rust:#b5533c;
+    --gray:#4a505b;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'JetBrains Mono', monospace;
+    padding:0 0 60px 0;
+    min-height:100vh;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:20px 16px 0 16px;}
+
+  header{padding:8px 0 18px 0;border-bottom:1px solid var(--line);}
+  .eyebrow{font-size:11px;letter-spacing:0.12em;color:var(--gold);text-transform:uppercase;}
+  h1{
+    font-family:'Barlow Condensed', sans-serif;
+    font-weight:700;
+    font-size:34px;
+    letter-spacing:0.01em;
+    margin:4px 0 2px 0;
+  }
+  .sub{color:var(--muted);font-size:13px;margin-bottom:8px;}
+
+  .weekstrip{display:flex;gap:6px;margin:16px 0 4px 0;align-items:flex-end;height:54px;}
+  .candle{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:flex-end;height:100%;}
+  .candle .bar{width:100%;border-radius:2px;transition:height .3s ease;}
+  .candle .lbl{font-size:10px;color:var(--muted);}
+  .candle.today .lbl{color:var(--gold);font-weight:700;}
+
+  .legend{display:flex;gap:14px;font-size:10px;color:var(--muted);margin:6px 0 20px 0;flex-wrap:wrap;}
+  .legend span{display:inline-flex;align-items:center;gap:4px;}
+  .dot{width:8px;height:8px;border-radius:2px;display:inline-block;}
+
+  .tiers{display:flex;gap:8px;margin-bottom:18px;}
+  .tier-btn{
+    flex:1;padding:10px 6px;background:var(--panel);border:1px solid var(--line);
+    border-radius:6px;color:var(--muted);font-family:'JetBrains Mono';font-size:12px;
+    cursor:pointer;text-align:center;line-height:1.3;
+  }
+  .tier-btn b{display:block;font-family:'Barlow Condensed';font-size:16px;color:var(--text);font-weight:700;}
+  .tier-btn.active{border-color:var(--gold);background:#26210f;color:var(--gold);}
+  .tier-btn.active b{color:var(--gold);}
+
+  .streakbar{
+    display:flex;justify-content:space-between;align-items:center;
+    background:var(--panel);border:1px solid var(--line);border-radius:6px;
+    padding:10px 14px;margin-bottom:20px;font-size:12px;
+  }
+  .streakbar .num{font-family:'Barlow Condensed';font-size:20px;color:var(--gold);font-weight:700;}
+
+  .chain{margin-bottom:22px;}
+  .chain-head{
+    display:flex;align-items:baseline;gap:8px;margin-bottom:8px;
+    padding-bottom:6px;border-bottom:1px dashed var(--line);
+  }
+  .chain-head .arrow{color:var(--gold);font-size:14px;}
+  .chain-head h2{
+    font-family:'Barlow Condensed';font-weight:700;font-size:19px;margin:0;
+    text-transform:uppercase;letter-spacing:0.02em;
+  }
+  .chain-head .range{color:var(--muted);font-size:11px;margin-left:auto;}
+
+  .item{
+    display:flex;align-items:center;gap:10px;padding:9px 4px;border-radius:5px;
+    cursor:pointer;user-select:none;
+  }
+  .item:active{background:var(--panel-2);}
+  .box{
+    width:19px;height:19px;flex:none;border:1.5px solid var(--muted);border-radius:4px;
+    display:flex;align-items:center;justify-content:center;font-size:12px;color:transparent;
+  }
+  .item.done .box{background:var(--teal);border-color:var(--teal);color:var(--bg);}
+  .item.done .name{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line);}
+  .name{font-size:14px;flex:1;}
+  .time{font-size:11px;color:var(--muted);white-space:nowrap;}
+  .tag{
+    font-size:9px;padding:2px 5px;border-radius:3px;text-transform:uppercase;
+    letter-spacing:0.04em;flex:none;
+  }
+  .tag.floor{background:#2a2e1f;color:#9fae5a;}
+  .tag.standard{background:#1f2a2e;color:#5aa0ae;}
+  .tag.full{background:#2a1f2e;color:#b07fc0;}
+  .item.locked{opacity:0.35;}
+  .item.locked .box{border-color:var(--line);}
+
+  .daynote{
+    text-align:center;color:var(--muted);font-size:12px;margin-top:30px;
+    padding:20px;border:1px dashed var(--line);border-radius:8px;
+  }
+  .resetrow{display:flex;gap:10px;justify-content:center;margin-top:24px;}
+  .resetrow button{
+    background:none;border:1px solid var(--line);color:var(--muted);
+    font-family:'JetBrains Mono';font-size:11px;padding:8px 14px;border-radius:5px;cursor:pointer;
+  }
+  .installbar{
+    display:none;background:var(--panel);border:1px solid var(--gold);border-radius:6px;
+    padding:10px 14px;margin-bottom:16px;font-size:12px;align-items:center;justify-content:space-between;gap:10px;
+  }
+  .installbar button{
+    background:var(--gold);color:var(--bg);border:none;border-radius:5px;
+    padding:7px 12px;font-family:'JetBrains Mono';font-weight:700;font-size:11px;cursor:pointer;
+  }
+
+  .weekreview{
+    background:var(--panel);border:1px solid var(--line);border-radius:8px;
+    padding:16px;margin-bottom:20px;display:flex;gap:18px;align-items:center;
+  }
+  .weekreview h3{
+    font-family:'Barlow Condensed';font-weight:700;font-size:15px;text-transform:uppercase;
+    letter-spacing:0.03em;margin:0 0 8px 0;color:var(--muted);
+  }
+  .donut{
+    width:88px;height:88px;border-radius:50%;flex:none;position:relative;
+  }
+  .donut-hole{
+    position:absolute;top:8px;left:8px;width:72px;height:72px;border-radius:50%;
+    background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  }
+  .donut-hole b{font-family:'Barlow Condensed';font-size:20px;color:var(--text);line-height:1;}
+  .donut-hole span{font-size:8px;color:var(--muted);margin-top:2px;}
+  .weekstats{flex:1;font-size:11.5px;line-height:1.9;}
+  .weekstats .row{display:flex;justify-content:space-between;color:var(--muted);}
+  .weekstats .row b{color:var(--text);font-weight:700;}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">Loading…</div>
+
+<script>
+const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+const CHAINS = [
+  {
+    key:'breakfast', title:'Until Breakfast', range:'4:30 – 7:45am',
+    items:[
+      {id:'wake', name:'Wake up', time:'4:30', tier:'floor'},
+      {id:'wash', name:'Wash · water · make bed', time:'4:30–5:30', tier:'floor'},
+      {id:'exercise', name:'Exercise (PWA session)', time:'4:30–5:30', tier:'floor'},
+      {id:'s1', name:'Session 1', time:'5:30–6:30', tier:'standard'},
+      {id:'japa', name:'Nama Japa (1 mala)', time:'7:00–7:15', tier:'floor'},
+      {id:'mapping', name:'Session mapping', time:'7:15–7:30', tier:'full'},
+      {id:'breakfast', name:'Breakfast + milk', time:'7:30–7:45', tier:'floor'},
+    ]
+  },
+  {
+    key:'lunch', title:'Until Lunch', range:'7:45am – 2:20pm',
+    items:[
+      {id:'terrace', name:'Terrace walk (15 min)', time:'7:45–8:15', tier:'standard'},
+      {id:'s2', name:'Session 2', time:'8:15–9:00', tier:'floor'},
+      {id:'s3', name:'Session 3', time:'9:00–10:00', tier:'standard'},
+      {id:'s4', name:'Session 4', time:'10:00–11:00', tier:'full'},
+      {id:'prep', name:'Trading prep (charts + notes)', time:'11:00–11:30', tier:'floor'},
+      {id:'trade', name:'Trading session', time:'11:30–1:30', tier:'floor'},
+      {id:'journal1', name:'Trade journal', time:'1:30–2:00', tier:'floor'},
+      {id:'lunch', name:'Lunch', time:'2:00–2:20', tier:'floor'},
+      {id:'water1', name:'Water bottle 1 of 2', time:'by 2:20pm', tier:'floor'},
+    ]
+  },
+  {
+    key:'dinner', title:'Until Dinner', range:'2:20 – 7:00pm',
+    items:[
+      {id:'reading', name:'Reading', time:'2:20–3:00', tier:'standard'},
+      {id:'s5', name:'Session 5', time:'3:00–4:00', tier:'full'},
+      {id:'s6', name:'Session 6', time:'4:00–5:00', tier:'full'},
+      {id:'s7', name:'Session 7', time:'5:00–6:00', tier:'full'},
+      {id:'s8', name:'Session 8', time:'6:00–6:45', tier:'full'},
+      {id:'dinner', name:'Dinner', time:'6:45–7:00', tier:'floor'},
+      {id:'water2', name:'Water bottle 2 of 2', time:'by 7:00pm', tier:'floor'},
+    ]
+  },
+  {
+    key:'sleep', title:'Until Sleep', range:'7:30 – 9:00pm',
+    items:[
+      {id:'journal2', name:"Journal today + plan tomorrow", time:'7:30–8:15', tier:'standard'},
+      {id:'windown', name:'Wash face + feet · make bed · no screens', time:'8:15–9:00', tier:'floor'},
+      {id:'sleep', name:'Asleep', time:'by 9:00', tier:'floor'},
+    ]
+  }
+];
+
+// Saturday: markets are closed, so the trading block becomes a weekly review instead.
+const SATURDAY_OVERRIDES = {
+  prep:   {name:"Pull up week's trades + charts", time:'11:00–11:30'},
+  trade:  {name:'Weekly Review (R-multiples, tags, lessons)', time:'11:30–1:30'},
+  journal1: {name:"Write weekly summary + next week's focus", time:'1:30–2:00'},
+};
+
+function getChainsForDay(dow){
+  // dow: 0=Sun..6=Sat
+  if(dow !== 6) return CHAINS;
+  return CHAINS.map(chain=>{
+    if(chain.key !== 'lunch') return chain;
+    return {
+      ...chain,
+      items: chain.items.map(item=>{
+        const override = SATURDAY_OVERRIDES[item.id];
+        return override ? {...item, ...override} : item;
+      })
+    };
+  });
+}
+
+function getAllItems(dow){
+  return getChainsForDay(dow).flatMap(c=>c.items.map(i=>({...i, chain:c.key})));
+}
+
+const TIER_ORDER = {floor:0, standard:1, full:2};
+
+function dateKey(d){ return d.toISOString().slice(0,10); }
+function todayDate(){ return new Date(); }
+
+let state = {
+  today: null,
+  tier: 'floor',
+  checked: {},
+  weekHistory: {},
+  streak: 0,
+  lastActiveDate: null
+};
+
+function lsGet(key){
+  try{
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  }catch(e){
+    console.error('read failed for', key, e);
+    return null;
+  }
+}
+function lsSet(key, value){
+  try{
+    localStorage.setItem(key, JSON.stringify(value));
+  }catch(e){
+    console.error('write failed for', key, e);
+  }
+}
+
+function loadState(){
+  const today = todayDate();
+  const tk = dateKey(today);
+  state.today = tk;
+
+  const day = lsGet('day:'+tk);
+  if(day){
+    state.tier = day.tier || 'floor';
+    state.checked = day.checked || {};
+  }
+
+  const meta = lsGet('meta');
+  if(meta){
+    state.weekHistory = meta.weekHistory || {};
+    state.streak = meta.streak || 0;
+    state.lastActiveDate = meta.lastActiveDate || null;
+  }
+
+  render();
+}
+
+function saveDay(){
+  lsSet('day:'+state.today, {tier:state.tier, checked:state.checked});
+}
+
+function saveMeta(){
+  lsSet('meta', {
+    weekHistory: state.weekHistory,
+    streak: state.streak,
+    lastActiveDate: state.lastActiveDate
+  });
+}
+
+function targetItemsForTier(tier){
+  const level = TIER_ORDER[tier];
+  const items = getAllItems(todayDate().getDay());
+  return items.filter(i => TIER_ORDER[i.tier] <= level);
+}
+
+function computeProgress(){
+  const targets = targetItemsForTier(state.tier);
+  const done = targets.filter(i => state.checked[i.id]).length;
+  return {done, total: targets.length, pct: targets.length? Math.round(done/targets.length*100):0};
+}
+
+function tierAchievedToday(){
+  const order = ['full','standard','floor'];
+  for(const t of order){
+    const targets = targetItemsForTier(t);
+    if(targets.length && targets.every(i=>state.checked[i.id])) return t;
+  }
+  return null;
+}
+
+function toggleItem(id){
+  const today = todayDate();
+  if(today.getDay()===0) return;
+  state.checked[id] = !state.checked[id];
+  saveDay();
+
+  const achieved = tierAchievedToday();
+  state.weekHistory[state.today] = achieved;
+  state.lastActiveDate = state.today;
+  saveMeta();
+  recalcStreak();
+  render();
+}
+
+function setTier(tier){
+  state.tier = tier;
+  saveDay();
+  render();
+}
+
+function resetToday(){
+  if(!confirm('Clear all checks for today?')) return;
+  state.checked = {};
+  saveDay();
+  delete state.weekHistory[state.today];
+  saveMeta();
+  recalcStreak();
+  render();
+}
+
+function exportData(){
+  const data = {};
+  for(let i=0;i<localStorage.length;i++){
+    const k = localStorage.key(i);
+    data[k] = localStorage.getItem(k);
+  }
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'discipline-ladder-backup.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function weekDates(){
+  const today = todayDate();
+  const dow = today.getDay();
+  const monday = new Date(today);
+  const diffToMonday = dow===0? -6 : 1-dow;
+  monday.setDate(today.getDate()+diffToMonday);
+  const dates = [];
+  for(let i=0;i<6;i++){
+    const d = new Date(monday);
+    d.setDate(monday.getDate()+i);
+    dates.push(d);
+  }
+  return dates;
+}
+
+function computeWeeklyStats(){
+  const today = todayDate();
+  const dates = weekDates();
+  const counts = {full:0, standard:0, floor:0, missed:0};
+  let considered = 0;
+  let hydrationDays = 0;
+
+  dates.forEach(d=>{
+    if(d > today) return;
+    considered++;
+    const key = dateKey(d);
+    const achieved = state.weekHistory[key];
+    if(achieved) counts[achieved]++; else counts.missed++;
+
+    const rec = lsGet('day:'+key);
+    if(rec && rec.checked && rec.checked.water1 && rec.checked.water2) hydrationDays++;
+  });
+
+  return {counts, considered, hydrationDays, totalSlots:6};
+}
+
+function weeklyReviewHTML(){
+  const stats = computeWeeklyStats();
+  const {counts, considered, hydrationDays, totalSlots} = stats;
+  const upcoming = totalSlots - considered;
+
+  const segments = [
+    {n: counts.full, color:'#4a9b8e'},
+    {n: counts.standard, color:'#c9a227'},
+    {n: counts.floor, color:'#4a505b'},
+    {n: counts.missed, color:'#b5533c'},
+    {n: upcoming, color:'#20242c'},
+  ];
+  let acc = 0;
+  const stops = segments.map(seg=>{
+    const startPct = (acc/totalSlots)*100;
+    acc += seg.n;
+    const endPct = (acc/totalSlots)*100;
+    return `${seg.color} ${startPct}% ${endPct}%`;
+  }).join(', ');
+
+  return `
+    <div class="weekreview">
+      <div class="donut" style="background: conic-gradient(${stops});">
+        <div class="donut-hole"><b>${considered}</b><span>days logged</span></div>
+      </div>
+      <div class="weekstats">
+        <h3>This Week</h3>
+        <div class="row"><span>Full days</span><b>${counts.full}</b></div>
+        <div class="row"><span>Standard days</span><b>${counts.standard}</b></div>
+        <div class="row"><span>Floor days</span><b>${counts.floor}</b></div>
+        <div class="row"><span>Missed</span><b>${counts.missed}</b></div>
+        <div class="row"><span>Hydration (2/2)</span><b>${hydrationDays}/${considered}</b></div>
+      </div>
+    </div>
+  `;
+}
+
+function tierColor(t){
+  if(t==='full') return 'var(--teal)';
+  if(t==='standard') return 'var(--gold)';
+  if(t==='floor') return 'var(--gray)';
+  return 'var(--rust)';
+}
+
+function weekStripHTML(){
+  const today = todayDate();
+  const dow = today.getDay();
+  const monday = new Date(today);
+  const diffToMonday = dow===0? -6 : 1-dow;
+  monday.setDate(today.getDate()+diffToMonday);
+
+  let bars = '';
+  for(let i=0;i<6;i++){
+    const d = new Date(monday);
+    d.setDate(monday.getDate()+i);
+    const key = dateKey(d);
+    const achieved = state.weekHistory[key];
+    const isToday = key===state.today;
+    const isFuture = d > today;
+    let height = 10, color = 'var(--line)';
+    if(achieved==='full'){ height=54; color='var(--teal)'; }
+    else if(achieved==='standard'){ height=36; color='var(--gold)'; }
+    else if(achieved==='floor'){ height=18; color='var(--gray)'; }
+    else if(!isFuture && key!==state.today){ height=10; color='var(--rust)'; }
+
+    bars += `<div class="candle ${isToday?'today':''}">
+      <div class="bar" style="height:${height}px;background:${color};"></div>
+      <div class="lbl">${DAY_NAMES[d.getDay()]}</div>
+    </div>`;
+  }
+  return bars;
+}
+
+function itemRow(item){
+  const isDone = !!state.checked[item.id];
+  const isTargetForTier = TIER_ORDER[item.tier] <= TIER_ORDER[state.tier];
+  return `
+    <div class="item ${isDone?'done':''} ${!isTargetForTier?'locked':''}" data-id="${item.id}">
+      <div class="box">${isDone?'✓':''}</div>
+      <div class="name">${item.name}</div>
+      <div class="time">${item.time}</div>
+      <div class="tag ${item.tier}">${item.tier}</div>
+    </div>
+  `;
+}
+
+function chainHTML(chain){
+  return `
+    <div class="chain">
+      <div class="chain-head">
+        <span class="arrow">›</span>
+        <h2>${chain.title}</h2>
+        <span class="range">${chain.range}</span>
+      </div>
+      ${chain.items.map(itemRow).join('')}
+    </div>
+  `;
+}
+
+function render(){
+  const app = document.getElementById('app');
+  const today = todayDate();
+  const isSunday = today.getDay()===0;
+
+  if(isSunday){
+    app.innerHTML = `
+      <header>
+        <div class="eyebrow">Discipline Ladder</div>
+        <h1>Sunday</h1>
+        <div class="sub">Off the ladder today. Rest, recover, come back Monday.</div>
+      </header>
+      <div class="daynote">No checklist runs on Sundays.<br>Use it to recover, not to catch up.</div>
+    `;
+    return;
+  }
+
+  const prog = computeProgress();
+  const tierLabels = {floor:'Floor', standard:'Standard', full:'Full'};
+
+  app.innerHTML = `
+    <header>
+      <div class="eyebrow">Discipline Ladder · Mon–Sat</div>
+      <h1>${DAY_NAMES[today.getDay()]} Progress</h1>
+      <div class="sub">${prog.done}/${prog.total} done at ${tierLabels[state.tier]} tier (${prog.pct}%)${today.getDay()===6 ? ' · Weekly Review day, no live trading' : ''}</div>
+    </header>
+
+    <div id="installbar" class="installbar">
+      <span>Install this as an app on your home screen</span>
+      <button id="installBtn">Install</button>
+    </div>
+
+    <div class="weekstrip">${weekStripHTML()}</div>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--teal)"></span>Full</span>
+      <span><span class="dot" style="background:var(--gold)"></span>Standard</span>
+      <span><span class="dot" style="background:var(--gray)"></span>Floor</span>
+      <span><span class="dot" style="background:var(--rust)"></span>Missed</span>
+    </div>
+
+    ${weeklyReviewHTML()}
+
+    <div class="tiers">
+      <div class="tier-btn ${state.tier==='floor'?'active':''}" data-tier="floor"><b>Floor</b>safety net</div>
+      <div class="tier-btn ${state.tier==='standard'?'active':''}" data-tier="standard"><b>Standard</b>solid day</div>
+      <div class="tier-btn ${state.tier==='full'?'active':''}" data-tier="full"><b>Full</b>everything</div>
+    </div>
+
+    <div class="streakbar">
+      <span>Consistency streak</span>
+      <span class="num">${state.streak} day${state.streak===1?'':'s'}</span>
+    </div>
+
+    ${getChainsForDay(today.getDay()).map(chainHTML).join('')}
+
+    <div class="resetrow">
+      <button id="resetBtn">Clear today</button>
+      <button id="exportBtn">Export backup</button>
+    </div>
+  `;
+
+  document.querySelectorAll('.item').forEach(el=>{
+    el.addEventListener('click', ()=> toggleItem(el.dataset.id));
+  });
+  document.querySelectorAll('.tier-btn').forEach(el=>{
+    el.addEventListener('click', ()=> setTier(el.dataset.tier));
+  });
+  document.getElementById('resetBtn').addEventListener('click', resetToday);
+  document.getElementById('exportBtn').addEventListener('click', exportData);
+
+  if(deferredInstallPrompt){
+    document.getElementById('installbar').style.display = 'flex';
+    document.getElementById('installBtn').addEventListener('click', async ()=>{
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById('installbar').style.display = 'none';
+    });
+  }
+}
+
+function recalcStreak(){
+  let count = 0;
+  let d = new Date();
+  d.setDate(d.getDate()-1);
+  while(true){
+    if(d.getDay()===0){ d.setDate(d.getDate()-1); continue; }
+    const key = dateKey(d);
+    const achieved = state.weekHistory[key];
+    if(achieved){ count++; d.setDate(d.getDate()-1); }
+    else break;
+  }
+  const todayAchieved = state.weekHistory[state.today];
+  state.streak = todayAchieved ? count+1 : count;
+  saveMeta();
+}
+
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', (e)=>{
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const bar = document.getElementById('installbar');
+  if(bar) bar.style.display = 'flex';
+});
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(err=>console.error('SW registration failed', err));
+  });
+}
+
+if(navigator.storage && navigator.storage.persist){
+  navigator.storage.persist().catch(()=>{});
+}
+
+loadState();
+recalcStreak();
+render();
+</script>
+</body>
+</html>
